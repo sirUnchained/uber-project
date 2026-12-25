@@ -18,6 +18,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
+    },
+    "core-app": {
+      "type": "application",
+      "root": "apps/core-app",
+      "entryFile": "main",
+      "sourceRoot": "apps/core-app/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/core-app/tsconfig.app.json"
+      }
     }
   }
 }
