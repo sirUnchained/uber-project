@@ -1,0 +1,12 @@
+version: '0.0'
+
+services:
+  mysql:
+    container_name: huber-core-app-database
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=11111111
+      - MYSQL_DATABASE=core_service_db
+    ports:
+      - 3306:3306
+    image: mysql
