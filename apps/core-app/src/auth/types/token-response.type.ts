@@ -5,3 +5,10 @@ export interface TokenResponse {
     refreshToken: string,
     user: UserEntity,
 };
+
+export interface IJwtPayload {
+    sub: number,
+    role?: string,
+    iat: number,
+    exp: number
+}

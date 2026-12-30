@@ -9,7 +9,7 @@ export class RefreshTokenEntity {
     @PrimaryGeneratedColumn()
     id: number;
 
-    @Column({ unique: true })
+    @Column({ unique: true, type: "varchar", length: 512 })
     refreshToken: string;
 
     @CreateDateColumn()

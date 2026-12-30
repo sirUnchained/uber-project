@@ -12,7 +12,7 @@ import { UserEntity } from './entities/user.entity.js';
 import { RefreshTokenEntity } from './entities/refresh-token.entity.js';
 import { RoleEntity } from './entities/role.entity.js';
 import { UserRoleEnum } from '../shared/enums/user-role.enum.js';
-import { TokenResponse } from './types/token-response.type.js';
+import { IJwtPayload, TokenResponse } from './types/token-response.type.js';
 import { RpcException } from '@nestjs/microservices';
 
 @Injectable()
@@ -52,6 +52,28 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
+  private handleTokenError(error: unknown) {
+    const errorName = (error as { name?: string } | null)?.name;
+
+    if (errorName === 'TokenExpiredError') {
+      this.logger.debug("Access token expired.");
+      throw new RpcException({
+        statusCode: 401,
+        message: "Token has expired.",
+        error: "Unauthorized",
+      });
+    }
+
+    if (errorName === 'JsonWebTokenError') {
+      this.logger.debug("Access token is malformed or invalid.");
+      throw new RpcException({
+        statusCode: 401,
+        message: "Invalid or malformed token.",
+        error: "Unauthorized",
+      });
+    }
+  }
+
   async registerUser(registerDto: RegisterDto): Promise<TokenResponse> {
     const { firstName, lastName, phone, nationalCode, password } = registerDto;
 
@@ -66,7 +88,7 @@ export class AuthService {
 
       // hash password and create new user
       const hashedPass = await bcrypt.hash(password, 10);
-      const newUser = this.userRepo.create({ firstName, lastName, phone, nationalCode, password: hashedPass });
+      const newUser = this.userRepo.create({ firstName, lastName, phone, nationalCode, password: hashedPass, role });
       await this.userRepo.save(newUser);
 
       // generate tokens
@@ -183,7 +205,12 @@ export class AuthService {
       return await this.userRepo.findOne({ where: { id: userId }, relations: { role: true } });
     } catch (error) {
       if (error instanceof NotFoundException) {
-        throw error;
+        this.logger.debug(error);
+        throw new RpcException({
+          statusCode: 404,
+          message: error.message,
+          error: "Not Found",
+        });
       }
 
       this.logger.error(error);
@@ -195,20 +222,38 @@ export class AuthService {
     }
   }
 
-  // async getMe(): Promise<UserEntity | null> {
-  //   try {
-  //     return await this.userRepo.findOne({ where: { id: userId }, relations: { role: true } });
-  //   } catch (error) {
-  //     if (error instanceof NotFoundException) {
-  //       throw error;
-  //     }
+  async getMe(token: string): Promise<UserEntity> {
+    try {
+      const payload: IJwtPayload = await this.jwtService.verifyAsync(token, {
+        secret: this.configService.get('JWT_ACCESS_SECRET'),
+      });
 
-  //     this.logger.error(error);
-  //     throw new RpcException({
-  //       statusCode: 500,
-  //       message: "Something went wrong.",
-  //       error: "Internal Server Error",
-  //     });
-  //   }
-  // }
+      console.log(payload);
+
+      const user = await this.userRepo.findOne({ where: { id: payload.sub }, relations: { role: true } });
+      if (!user) {
+        throw new NotFoundException("User not found");
+      }
+
+      return user;
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        this.logger.debug(error);
+        throw new RpcException({
+          statusCode: 404,
+          message: error.message,
+          error: "Not Found",
+        });
+      }
+
+      this.handleTokenError(error); // throws the 401 RpcException
+
+      this.logger.error(error);
+      throw new RpcException({
+        statusCode: 500,
+        message: "Something went wrong.",
+        error: "Internal Server Error",
+      });
+    }
+  }
 }
