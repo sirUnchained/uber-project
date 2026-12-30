@@ -8,7 +8,6 @@ import { AuthController } from './auth.controller.js';
 import { UserEntity } from './entities/user.entity.js';
 import { RefreshTokenEntity } from './entities/refresh-token.entity.js';
 import { RoleEntity } from './entities/role.entity.js';
-import { JwtStrategy } from './strategies/auth.strategy.js';
 
 @Module({
   imports: [
@@ -28,6 +27,6 @@ import { JwtStrategy } from './strategies/auth.strategy.js';
     ConfigModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService],
 })
 export class AuthModule { }

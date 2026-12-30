@@ -160,6 +160,15 @@ export class AuthService {
         });
       }
 
+      if (error instanceof BadRequestException) {
+        this.logger.debug(error);
+        throw new RpcException({
+          statusCode: 400,
+          message: error.message,
+          error: "Bad Request",
+        });
+      }
+
       this.logger.error(error);
       throw new RpcException({
         statusCode: 500,
@@ -185,4 +194,21 @@ export class AuthService {
       });
     }
   }
+
+  // async getMe(): Promise<UserEntity | null> {
+  //   try {
+  //     return await this.userRepo.findOne({ where: { id: userId }, relations: { role: true } });
+  //   } catch (error) {
+  //     if (error instanceof NotFoundException) {
+  //       throw error;
+  //     }
+
+  //     this.logger.error(error);
+  //     throw new RpcException({
+  //       statusCode: 500,
+  //       message: "Something went wrong.",
+  //       error: "Internal Server Error",
+  //     });
+  //   }
+  // }
 }
