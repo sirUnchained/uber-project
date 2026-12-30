@@ -31,7 +31,7 @@ export class AuthService {
     return (
       error instanceof QueryFailedError &&
       typeof error.driverError?.code === "string" &&
-      (error.driverError.code as string) === "23505"
+      ((error.driverError.code as string) === "23505" || (error.driverError.code as string) === "ER_DUP_ENTRY")
     );
   }
 
@@ -89,7 +89,7 @@ export class AuthService {
         this.logger.debug("A new register stopped due to duplicated fields.");
         throw new RpcException({
           statusCode: 400,
-          message: "A user with this email or mobile number already exists.",
+          message: "A user with this mobile or national code already exists.",
           error: "Bad Request",
         });
       }
